@@ -1436,6 +1436,7 @@ table td {
     img.profile-picture {
         width: 116px;
         height: 116px;
+        aspect-ratio: 1 / 1;
         flex-shrink: 0;
         border-radius: 50%;
         object-fit: cover;
@@ -1797,9 +1798,9 @@ table td {
         text-align: right;
     }
 
-    // Override hardcoded inline widths (30%, 50%, 55%, etc.) on post diagrams
-    .content img,
-    .content video {
+    // Override hardcoded inline widths (30%, 50%, 55%, etc.) on post diagrams only
+    .post-body img,
+    .post-body video {
         width: 100% !important;
         max-width: 100%;
     }
