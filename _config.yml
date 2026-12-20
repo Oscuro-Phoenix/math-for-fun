@@ -1,11 +1,10 @@
 title: OCIP
 author: oscuro-phoenix
 subtitle: Online Compilation of Interesting Problems
+tagline: registering problems, reasoning insights.
 
 url: "https://oscuro-phoenix.github.io"
 baseurl: "/math-for-fun"
-
-footer_only_homepage: true
 
 profile-picture: assets/profile.jpg
 favicon_location: assets/favicon.ico
@@ -16,9 +15,12 @@ sass:
     sass_dir: css
 
 navbar:
- - name: "About Us"
-   link: "about"
- - name: "Posts"
-   absolute-link: "https://oscuro-phoenix.github.io/math-for-fun"
- - name: "Follow Us"
+ - name: "Problems"
+   link: ""
+ - name: "Topics"
+   link: "tags/"
+ - name: "About"
+   link: "about/"
+ - name: "Follow"
    absolute-link: "https://www.linkedin.com/company/math-for-fun/"
+   external: true

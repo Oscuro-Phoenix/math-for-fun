@@ -1,68 +1,107 @@
 <head>
-    {% if page.title %}
-        {% assign title = page.title | append: " - " | append: site.title %}
-        {% assign desc = page.subtitle %}
+    {% assign display_heading = page.heading | default: page.subtitle | default: page.title %}
+    {% if page.layout == 'post' %}
+        {% assign meta_title = page.title | append: ": " | append: display_heading | append: " — " | append: site.title %}
+        {% assign meta_desc = page.subtitle | default: site.subtitle %}
+    {% elsif page.title %}
+        {% assign meta_title = page.title | append: " — " | append: site.title %}
+        {% assign meta_desc = page.subtitle | default: site.subtitle %}
     {% else %}
-        {% assign title = site.title %}
-        {% assign desc = site.subtitle %}
+        {% assign meta_title = site.title | append: " — " | append: site.subtitle %}
+        {% assign meta_desc = site.subtitle | append: ". " | append: site.tagline %}
     {% endif %}
-    {% assign sitedir = site.url | append: site.baseurl | append: "/" %}
-    {% assign favicon_location = sitedir | append: site.favicon_location %}
-    <meta name="google-site-verification" content="NVO--1UUlW-4bigx6St-jF0T3ZnhohDWlC3wXlrES1w" />
-    <title>{{ title }}</title>
+    {% assign og_image_path = page.image | default: site.profile-picture %}
+    {% assign og_image = og_image_path | prepend: "/" | absolute_url %}
+    {% assign favicon_url = site.favicon_location | prepend: "/" | relative_url %}
 
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="keywords" content="blog, {{ site.author }}, {{ site.title }}, jekyll">
-    <meta name="author" content="{{ site.author }}">
+    <meta name="google-site-verification" content="NVO--1UUlW-4bigx6St-jF0T3ZnhohDWlC3wXlrES1w">
+    <title>{{ meta_title | escape }}</title>
+    <meta name="description" content="{{ meta_desc | escape }}">
+    <meta name="keywords" content="mathematics, math problems, {{ site.author }}, {{ site.title }}{% if page.tags %}, {{ page.tags | join: ', ' }}{% endif %}">
+    <meta name="author" content="{{ page.author | default: site.author }}">
+    <meta name="color-scheme" content="light dark">
 
-    <meta name="description" content="{{ desc }}">
-    <link href='https://fonts.googleapis.com/css?family=Inconsolata:400,700' rel='stylesheet' type='text/css'>
-    <link rel="stylesheet" href="{{ sitedir }}css/main.css">
-    <link rel="icon" type="image/ico" href="{{ favicon_location }}">
-    <link rel="shortcut-icon" type="image/ico" href="{{ favicon_location }}">
+    <link rel="canonical" href="{{ page.url | replace: 'index.html', '' | absolute_url }}">
+    <link rel="alternate" type="application/atom+xml" title="{{ site.title }} — {{ site.subtitle }}" href="{{ '/feed.xml' | relative_url }}">
+    <link rel="icon" type="image/x-icon" href="{{ favicon_url }}">
 
-    <!-- For Facebook -->
-    <meta property="og:title" content="{{ title }}" />
-    <meta property="og:image" itemprop="image" content="{{ favicon_location }}" />
-    <meta property="og:description" content="{{ desc }}" />
+    <!-- Open Graph -->
+    <meta property="og:type" content="{% if page.layout == 'post' %}article{% else %}website{% endif %}">
+    <meta property="og:site_name" content="{{ site.title }}">
+    <meta property="og:title" content="{{ meta_title | escape }}">
+    <meta property="og:description" content="{{ meta_desc | escape }}">
+    <meta property="og:url" content="{{ page.url | replace: 'index.html', '' | absolute_url }}">
+    <meta property="og:image" content="{{ og_image }}">
 
-    <!-- For Twitter -->
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="{{ title }}" />
-    <meta name="twitter:description" content="{{ desc }}" />
-    <meta name="twitter:image" content="{{ favicon_location }}" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="{{ meta_title | escape }}">
+    <meta name="twitter:description" content="{{ meta_desc | escape }}">
+    <meta name="twitter:image" content="{{ og_image }}">
+
+    <!-- Prevent flash of wrong theme before first paint -->
+    <script>
+      (function() {
+        try {
+          var saved = localStorage.getItem('ocip-theme');
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var theme = (saved === 'dark' || saved === 'light') ? saved : (prefersDark ? 'dark' : 'light');
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
+
+    <!-- Option A Archival Math Journal Typography: Source Serif 4 + IBM Plex Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{{ '/css/main.css' | relative_url }}">
+
+    {% if page.layout == 'post' or page.math == true %}
+    <script>
+      window.MathJax = {
+        tex: {
+          inlineMath: [['$', '$'], ['\\(', '\\)']],
+          displayMath: [['$$', '$$'], ['\\[', '\\]']],
+          processEscapes: true,
+          tags: 'ams'
+        },
+        options: {
+          skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+          renderActions: {
+            findScript: [10, function (doc) {
+              for (var i = 0; i < document.scripts.length; i++) {
+                var node = document.scripts[i];
+                if (node.type && node.type.indexOf('math/tex') === 0) {
+                  var display = /;\s*mode=display/.test(node.type);
+                  var math = new doc.options.MathItem(node.textContent, doc.inputJax[0], display);
+                  var text = document.createTextNode('');
+                  node.parentNode.replaceChild(text, node);
+                  math.start = {node: text, delim: '', n: 0};
+                  math.end = {node: text, delim: '', n: 0};
+                  doc.math.push(math);
+                  i--;
+                }
+              }
+            }, '']
+          }
+        }
+      };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+    {% endif %}
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-B0RZ8VL9B6"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-B0RZ8VL9B6');
+    </script>
 </head>
-<script type="text/x-mathjax-config">
-  MathJax.Hub.Config({
-    extensions: [
-      "MathMenu.js",
-      "MathZoom.js",
-      "AssistiveMML.js",
-      "a11y/accessibility-menu.js"
-    ],
-    jax: ["input/TeX", "output/CommonHTML"],
-    TeX: {
-      extensions: [
-        "AMSmath.js",
-        "AMSsymbols.js",
-        "noErrors.js",
-        "noUndefined.js",
-      ]
-    }
-  });
-</script>
-<script type="text/javascript" async
-  src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/MathJax.js?config=TeX-MML-AM_CHTML">
-</script>
-
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-B0RZ8VL9B6"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-
-  gtag('config', 'G-B0RZ8VL9B6');
-</script>

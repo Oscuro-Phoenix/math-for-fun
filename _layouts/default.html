@@ -1,17 +1,78 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 
 {% include head.html %}
 
-<body>
-    <div class="container">
-        {% include navbar.html %}
-        <div class="page-title">
-            {{page.title}}
+<body class="{% if page.layout == 'post' %}is-post-page{% endif %}">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <div class="page-shell">
+        <div class="container">
+            {% include navbar.html %}
         </div>
-        <div class="content">
-            {{ content }}
+
+        <main id="main-content" class="site-main">
+            {% if page.layout == 'post' %}
+                {{ content }}
+            {% else %}
+                <div class="container">
+                    {% if page.title %}
+                    <header class="page-header">
+                        <h1 class="page-title">{{ page.title }}</h1>
+                        {% if page.subtitle %}
+                        <p class="page-subtitle">{{ page.subtitle }}</p>
+                        {% endif %}
+                    </header>
+                    {% endif %}
+                    <div class="content">
+                        {{ content }}
+                    </div>
+                </div>
+            {% endif %}
+        </main>
+
+        <div class="container">
+            {% include footer.html %}
         </div>
-        {% include footer.html %}
     </div>
+
+    <script>
+      (function() {
+        var root = document.documentElement;
+        var btn = document.getElementById('theme-toggle');
+        var label = document.getElementById('theme-toggle-label');
+        if (!btn) return;
+
+        function syncButton(theme) {
+          var isDark = theme === 'dark';
+          btn.setAttribute('aria-pressed', String(isDark));
+          btn.setAttribute('aria-label', isDark ? 'Switch to warm light mode' : 'Switch to dark mode');
+          if (label) label.textContent = isDark ? 'Warm' : 'Dark';
+        }
+
+        syncButton(root.getAttribute('data-theme') || 'light');
+
+        btn.addEventListener('click', function() {
+          var current = root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+          var next = current === 'dark' ? 'light' : 'dark';
+          root.setAttribute('data-theme', next);
+          syncButton(next);
+          try { localStorage.setItem('ocip-theme', next); } catch (e) {}
+        });
+
+        if (window.matchMedia) {
+          var mq = window.matchMedia('(prefers-color-scheme: dark)');
+          var onSystemChange = function(e) {
+            try {
+              if (localStorage.getItem('ocip-theme')) return;
+            } catch (err) {}
+            var sysTheme = e.matches ? 'dark' : 'light';
+            root.setAttribute('data-theme', sysTheme);
+            syncButton(sysTheme);
+          };
+          if (mq.addEventListener) mq.addEventListener('change', onSystemChange);
+        }
+      })();
+    </script>
 </body>
+</html>

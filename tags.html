@@ -1,17 +1,49 @@
 ---
 layout: default
+title: Topics
+subtitle: Browse all problems organized by mathematical domain.
 permalink: /tags/
 ---
 
-<ul>
-    {% for tag in site.tags %}
-        <li id="{{ tag[0] }}">
-            <b>{{ tag[0] }}</b>
-        </li>
-        {% for post in tag[1] %}
-            {{ post.date | date:"%Y-%m-%d" }} &raquo; <a href="{{ site.baseurl }}{{ post.url }}">{{ post.title }}</a>
-            <br>
-        {% endfor %}
-        <br>
+{% assign tag_names = "" %}
+{% for tag in site.tags %}
+    {% assign tag_names = tag_names | append: tag[0] | append: "|||" %}
+{% endfor %}
+{% assign sorted_tags = tag_names | split: "|||" | sort_natural %}
+
+<nav class="topics-cloud" aria-label="Jump to topic">
+    {% for tname in sorted_tags %}
+        {% if tname == "" %}{% continue %}{% endif %}
+        {% assign tposts = site.tags[tname] %}
+        {% assign tslug = tname | slugify %}
+        <a href="#{{ tslug }}">
+            <span>{{ tname }}</span>
+            <span class="topic-pill-count">{{ tposts.size }}</span>
+        </a>
     {% endfor %}
-</ul>
+</nav>
+
+{% for tname in sorted_tags %}
+    {% if tname == "" %}{% continue %}{% endif %}
+    {% assign tposts = site.tags[tname] %}
+    {% assign tslug = tname | slugify %}
+    <section class="topic-group" id="{{ tslug }}">
+        <h2 class="topic-group-heading">
+            <span>{{ tname }}</span>
+            <span class="topic-group-count">{{ tposts.size }} {% if tposts.size == 1 %}problem{% else %}problems{% endif %}</span>
+        </h2>
+        <ul class="topic-posts-list">
+            {% for post in tposts %}
+                {% assign post_num = post.title | remove: "Problem " | strip %}
+                {% assign display_name = post.heading | default: post.subtitle | default: post.title %}
+                <li>
+                    <a href="{{ post.url | relative_url }}">
+                        <span class="topic-post-num">#{{ post_num }}</span>
+                        <span class="topic-post-title">{{ display_name }}</span>
+                        <time class="topic-post-date" datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%b %Y" }}</time>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endfor %}

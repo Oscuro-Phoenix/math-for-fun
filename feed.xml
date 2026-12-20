@@ -1,0 +1,27 @@
+---
+layout: null
+---
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>{{ site.title | xml_escape }} — {{ site.subtitle | xml_escape }}</title>
+  <subtitle>{{ site.tagline | default: site.subtitle | xml_escape }}</subtitle>
+  <link href="{{ '/feed.xml' | absolute_url }}" rel="self"/>
+  <link href="{{ '/' | absolute_url }}"/>
+  <updated>{{ site.time | date_to_xmlschema }}</updated>
+  <id>{{ '/' | absolute_url }}</id>
+  <author>
+    <name>{{ site.author | xml_escape }}</name>
+  </author>
+  {% for post in site.posts limit:25 %}
+    {% if post.private == true %}{% continue %}{% endif %}
+    {% assign entry_sub = post.heading | default: post.subtitle %}
+    {% assign entry_title = post.title | append: ": " | append: entry_sub %}
+  <entry>
+    <title>{{ entry_title | xml_escape }}</title>
+    <link href="{{ post.url | absolute_url }}"/>
+    <updated>{{ post.date | date_to_xmlschema }}</updated>
+    <id>{{ post.url | absolute_url }}</id>
+    <summary>{{ post.subtitle | default: post.title | xml_escape }}</summary>
+  </entry>
+  {% endfor %}
+</feed>

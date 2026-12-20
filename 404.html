@@ -1,7 +1,36 @@
 ---
 layout: default
 permalink: /404.html
-title: 404 - Page not found
+title: 404 — Page Not Found
 ---
 
-<img src="{{site.url}}{{site.baseurl}}/assets/404.jpg">
+<div class="error-page">
+    <img class="error-comic" src="{{ '/assets/404.jpg' | relative_url }}" alt="Dilbert comic strip joking about a 404 page not found error">
+
+    <p class="error-message">
+        Looks like this proof was left as an exercise to the reader—or the URL moved.
+    </p>
+
+    <div class="error-actions">
+        <a class="btn-primary" href="{{ '/' | relative_url }}">Browse all problems</a>
+        <a class="btn-secondary" href="{{ '/tags/' | relative_url }}">Explore topics</a>
+    </div>
+
+    <div class="error-recent">
+        <h2 class="related-heading">Recent Problems</h2>
+        <ul class="related-list">
+            {% assign recent_posts = site.posts | where_exp: "p", "p.private != true" %}
+            {% for post in recent_posts limit: 3 %}
+                {% assign post_num = post.title | remove: "Problem " | strip %}
+                {% assign post_label = post.heading | default: post.subtitle | default: post.title %}
+                <li class="related-item">
+                    <a href="{{ post.url | relative_url }}">
+                        <span class="related-num">#{{ post_num }}</span>
+                        <span class="related-title">{{ post_label }}</span>
+                        <span class="related-date">{{ post.date | date: "%b %Y" }}</span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>

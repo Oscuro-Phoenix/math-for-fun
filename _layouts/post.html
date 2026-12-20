@@ -2,22 +2,299 @@
 layout: default
 ---
 
-<div class="post-header">
-    <div class="post-meta">
-        {% if page.date %}
-        <div class="post-date">
-            {{ page.date | date: "%B %d, %Y" }}
+{% assign words = content | strip_html | number_of_words %}
+{% assign reading_time = words | divided_by: 200 %}
+{% if reading_time < 1 %}{% assign reading_time = 1 %}{% endif %}
+{% assign display_title = page.heading | default: page.subtitle | default: page.title %}
+
+<div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
+
+<div class="post-shell" id="post-shell">
+    <aside class="toc-rail" id="toc-rail" aria-label="Table of contents" hidden>
+        <div class="toc-rail-inner">
+            <div class="toc-heading">Contents</div>
+            <nav class="toc-list" id="toc-desktop-list"></nav>
         </div>
-        {% endif %}
-        
-        {% if page.tags %}
-        <div class="post-tags">
-            {% for tag in page.tags %}
-                <a href="{{ site.baseurl }}/tags/#{{ tag }}" title="{{ tag }}">{{ tag }}</a>
+    </aside>
+
+    <article class="post-article">
+        <header class="post-header">
+            <div class="post-eyebrow">
+                <span class="post-badge">{{ page.title }}</span>
+                {% if page.date %}
+                <span class="meta-sep" aria-hidden="true">&middot;</span>
+                <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%B %d, %Y" }}</time>
+                {% endif %}
+                <span class="meta-sep" aria-hidden="true">&middot;</span>
+                <span>{{ reading_time }} min read</span>
+            </div>
+
+            <h1 class="post-headline">{{ display_title }}</h1>
+
+            {% if page.heading and page.subtitle and page.heading != page.subtitle %}
+            <p class="post-lede">{{ page.subtitle }}</p>
+            {% endif %}
+
+            {% if page.tags and page.tags.size > 0 %}
+            <div class="post-tags" aria-label="Topics">
+                {% for tag in page.tags %}
+                    {% assign tag_slug = tag | slugify %}
+                    <a href="{{ '/tags/#' | append: tag_slug | relative_url }}" title="View all {{ tag }} problems">{{ tag }}</a>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </header>
+
+        <details class="toc-mobile" id="toc-mobile" hidden>
+            <summary>Contents</summary>
+            <nav class="toc-list" id="toc-mobile-list"></nav>
+        </details>
+
+        <div class="content post-body" id="post-body">
+            {{ content }}
+        </div>
+
+        {% comment %} Related problems by shared tag (up to 3) {% endcomment %}
+        {% assign related_count = 0 %}
+        {% capture related_items %}
+        {% if page.tags and page.tags.size > 0 %}
+            {% for other in site.posts %}
+                {% if other.url == page.url or other.private == true %}{% continue %}{% endif %}
+                {% assign matched = false %}
+                {% for t in page.tags %}
+                    {% if other.tags contains t %}
+                        {% assign matched = true %}
+                        {% break %}
+                    {% endif %}
+                {% endfor %}
+                {% if matched %}
+                    {% assign related_count = related_count | plus: 1 %}
+                    {% assign other_label = other.heading | default: other.subtitle | default: other.title %}
+                    {% assign other_num = other.title | remove: "Problem " | strip %}
+                    <li class="related-item">
+                        <a href="{{ other.url | relative_url }}">
+                            <span class="related-num">#{{ other_num }}</span>
+                            <span class="related-title">{{ other_label }}</span>
+                            <span class="related-date">{{ other.date | date: "%b %Y" }}</span>
+                        </a>
+                    </li>
+                    {% if related_count >= 3 %}{% break %}{% endif %}
+                {% endif %}
             {% endfor %}
-        </div>
         {% endif %}
-    </div>
+        {% endcapture %}
+
+        {% if related_count > 0 %}
+        <section class="related-posts" aria-label="Related problems">
+            <h2 class="related-heading">Related Problems</h2>
+            <ul class="related-list">
+                {{ related_items }}
+            </ul>
+        </section>
+        {% endif %}
+
+        <nav class="post-nav" aria-label="Previous and next problems">
+            <div class="post-nav-slot post-nav-prev">
+                {% if page.previous %}
+                {% assign prev_title = page.previous.heading | default: page.previous.subtitle | default: page.previous.title %}
+                <a href="{{ page.previous.url | relative_url }}">
+                    <span class="post-nav-dir">&larr; Previous &middot; {{ page.previous.title }}</span>
+                    <span class="post-nav-name">{{ prev_title }}</span>
+                </a>
+                {% endif %}
+            </div>
+            <div class="post-nav-slot post-nav-next">
+                {% if page.next %}
+                {% assign next_title = page.next.heading | default: page.next.subtitle | default: page.next.title %}
+                <a href="{{ page.next.url | relative_url }}">
+                    <span class="post-nav-dir">{{ page.next.title }} &middot; Next &rarr;</span>
+                    <span class="post-nav-name">{{ next_title }}</span>
+                </a>
+                {% endif %}
+            </div>
+        </nav>
+
+        <div class="post-back-row">
+            <a href="{{ '/' | relative_url }}" class="back-link">&larr; All problems</a>
+            <a href="#top" class="back-link" id="back-to-top">&uarr; Top</a>
+        </div>
+    </article>
 </div>
 
-{{content}}
+<dialog class="img-lightbox" id="img-lightbox" aria-label="Zoomed figure">
+    <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close zoomed figure">&times;</button>
+    <img id="lightbox-img" alt="">
+    <p class="lightbox-caption" id="lightbox-caption"></p>
+</dialog>
+
+<script>
+(function() {
+  // 1. Reading progress bar
+  var bar = document.getElementById('reading-progress');
+  var bodyEl = document.getElementById('post-body');
+  if (bar && bodyEl) {
+    var updateProgress = function() {
+      var rect = bodyEl.getBoundingClientRect();
+      var total = bodyEl.offsetHeight - window.innerHeight * 0.6;
+      if (total <= 0) { bar.style.transform = 'scaleX(0)'; return; }
+      var scrolled = Math.min(Math.max(-rect.top + window.innerHeight * 0.15, 0), total);
+      bar.style.transform = 'scaleX(' + (scrolled / total).toFixed(4) + ')';
+    };
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    window.addEventListener('resize', updateProgress, { passive: true });
+    updateProgress();
+  }
+
+  // 2. Smooth back to top
+  var topBtn = document.getElementById('back-to-top');
+  if (topBtn) {
+    topBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+
+  // 3. Auto-generated Table of Contents (shown when >= 3 headings)
+  if (bodyEl) {
+    var headings = Array.prototype.slice.call(bodyEl.querySelectorAll('h2, h3'));
+    if (headings.length >= 3) {
+      var usedIds = {};
+      var links = [];
+      var buildList = function(container) {
+        var ul = document.createElement('ul');
+        headings.forEach(function(h, idx) {
+          if (!h.id) {
+            var base = h.textContent.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || ('section-' + idx);
+            var id = base;
+            var n = 2;
+            while (usedIds[id]) { id = base + '-' + (n++); }
+            usedIds[id] = true;
+            h.id = id;
+          } else {
+            usedIds[h.id] = true;
+          }
+          var li = document.createElement('li');
+          if (h.tagName === 'H3') li.className = 'toc-sub';
+          var a = document.createElement('a');
+          a.href = '#' + h.id;
+          a.textContent = h.textContent.trim();
+          li.appendChild(a);
+          ul.appendChild(li);
+          links.push({ id: h.id, el: a });
+        });
+        container.appendChild(ul);
+      };
+
+      var desktopList = document.getElementById('toc-desktop-list');
+      var mobileList = document.getElementById('toc-mobile-list');
+      var tocRail = document.getElementById('toc-rail');
+      var tocMobile = document.getElementById('toc-mobile');
+      var postShell = document.getElementById('post-shell');
+
+      if (desktopList && tocRail) {
+        buildList(desktopList);
+        tocRail.hidden = false;
+        if (postShell) postShell.classList.add('has-toc');
+      }
+      if (mobileList && tocMobile) {
+        buildList(mobileList);
+        tocMobile.hidden = false;
+      }
+
+      if ('IntersectionObserver' in window) {
+        var activeId = null;
+        var observer = new IntersectionObserver(function(entries) {
+          entries.forEach(function(entry) {
+            if (entry.isIntersecting) activeId = entry.target.id;
+          });
+          if (!activeId) return;
+          links.forEach(function(item) {
+            item.el.classList.toggle('is-active', item.id === activeId);
+          });
+        }, { rootMargin: '-12% 0px -75% 0px', threshold: 0 });
+        headings.forEach(function(h) { observer.observe(h); });
+      }
+    }
+
+    // 4. Copy button on <pre> code blocks
+    bodyEl.querySelectorAll('pre').forEach(function(pre) {
+      var wrap = document.createElement('div');
+      wrap.className = 'code-block-wrap';
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+
+      var copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'copy-code-btn';
+      copyBtn.textContent = 'Copy';
+      copyBtn.addEventListener('click', function() {
+        var code = pre.querySelector('code') ? pre.querySelector('code').innerText : pre.innerText;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).then(function() {
+            copyBtn.textContent = 'Copied';
+            setTimeout(function() { copyBtn.textContent = 'Copy'; }, 1600);
+          });
+        }
+      });
+      wrap.appendChild(copyBtn);
+    });
+
+    // 5. Tap/click-to-zoom figure lightbox
+    var dialog = document.getElementById('img-lightbox');
+    var lbImg = document.getElementById('lightbox-img');
+    var lbCap = document.getElementById('lightbox-caption');
+    var lbClose = document.getElementById('lightbox-close');
+
+    if (dialog && typeof dialog.showModal === 'function') {
+      bodyEl.querySelectorAll('img').forEach(function(img) {
+        img.classList.add('zoomable-img');
+        img.setAttribute('tabindex', '0');
+        img.setAttribute('role', 'button');
+        img.setAttribute('title', 'Click to zoom');
+        var openZoom = function() {
+          lbImg.src = img.currentSrc || img.src;
+          lbImg.alt = img.alt || '';
+          var fig = img.closest('figure');
+          var cap = fig ? fig.querySelector('figcaption') : null;
+          lbCap.textContent = cap ? cap.textContent.trim() : (img.alt || '');
+          lbCap.hidden = !lbCap.textContent;
+          dialog.showModal();
+        };
+        img.addEventListener('click', openZoom);
+        img.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openZoom(); }
+        });
+      });
+      if (lbClose) lbClose.addEventListener('click', function() { dialog.close(); });
+      dialog.addEventListener('click', function(e) {
+        if (e.target === dialog) dialog.close();
+      });
+    }
+
+    // 6. Prevent wide inline MathJax equations from causing mobile horizontal overflow
+    var constrainInlineMath = function() {
+      var maxW = bodyEl.clientWidth;
+      if (!maxW) return;
+      bodyEl.querySelectorAll('mjx-container:not([display="true"])').forEach(function(el) {
+        el.classList.remove('mjx-inline-scroll');
+        if (el.getBoundingClientRect().width > maxW) {
+          el.classList.add('mjx-inline-scroll');
+        }
+      });
+    };
+    window.addEventListener('resize', constrainInlineMath, { passive: true });
+    var waitForMathJax = function() {
+      if (window.MathJax && window.MathJax.startup && window.MathJax.startup.promise) {
+        window.MathJax.startup.promise.then(constrainInlineMath);
+      } else {
+        setTimeout(constrainInlineMath, 900);
+      }
+    };
+    if (document.readyState === 'complete') {
+      waitForMathJax();
+    } else {
+      window.addEventListener('load', waitForMathJax);
+    }
+  }
+})();
+</script>
