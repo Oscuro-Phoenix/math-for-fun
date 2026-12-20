@@ -2,7 +2,7 @@
 layout: default
 ---
 
-<h1 class="sr-only">Problems — {{ site.subtitle }}</h1>
+<h1 class="sr-only">Problems - {{ site.subtitle }}</h1>
 
 {% assign public_posts = site.posts | where_exp: "p", "p.private != true" %}
 {% assign total_count = public_posts | size %}

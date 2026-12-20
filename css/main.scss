@@ -1436,8 +1436,13 @@ table td {
     img.profile-picture {
         width: 116px;
         height: 116px;
+        min-width: 116px;
+        max-width: 116px;
+        min-height: 116px;
+        max-height: 116px;
         aspect-ratio: 1 / 1;
         flex-shrink: 0;
+        align-self: flex-start;
         border-radius: 50%;
         object-fit: cover;
         margin: 0;
@@ -1745,6 +1750,10 @@ table td {
         img.profile-picture {
             width: 96px;
             height: 96px;
+            min-width: 96px;
+            max-width: 96px;
+            min-height: 96px;
+            max-height: 96px;
         }
     }
 }

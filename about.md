@@ -1,14 +1,14 @@
 ---
 layout: default
 title: About the Authors
-subtitle: The people behind OCIP — Online Compilation of Interesting Problems.
+subtitle: The people behind OCIP (Online Compilation of Interesting Problems).
 permalink: /about/
 ---
 
 <div class="team-section">
   <section class="team-member" id="shakul">
     <div class="member-header">
-      <img class="profile-picture" src="{{ '/' | append: site.profile-picture | relative_url }}" alt="Portrait of Shakul Pathak">
+      <img class="profile-picture" src="{{ '/' | append: site.profile-picture | relative_url }}" width="116" height="116" alt="Portrait of Shakul Pathak">
       <div class="member-identity">
         <h2>Shakul Pathak</h2>
         <p class="member-role">Researcher at MIT &middot; Physical Modeling &amp; Batteries</p>
@@ -40,7 +40,7 @@ permalink: /about/
 
   <section class="team-member" id="sourim">
     <div class="member-header">
-      <img class="profile-picture" src="{{ '/assets/profile2.jpeg' | relative_url }}" alt="Portrait of Sourim Banerjee">
+      <img class="profile-picture" src="{{ '/assets/profile2.jpeg' | relative_url }}" width="116" height="116" alt="Portrait of Sourim Banerjee">
       <div class="member-identity">
         <h2>Sourim Banerjee</h2>
         <p class="member-role">Mechanical Engineering PhD Student at Purdue University</p>
